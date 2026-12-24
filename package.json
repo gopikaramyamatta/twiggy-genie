@@ -1,0 +1,1 @@
+{"name":"twiggy-genie-core","type":"module","scripts":{"start":"node server.js","demo":"node server.js --demo","test":"node --test"},"dependencies":{"@modelcontextprotocol/sdk":"^1","zod":"^3"}}
