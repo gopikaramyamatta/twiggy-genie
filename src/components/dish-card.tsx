@@ -1,5 +1,6 @@
 import { Heart, Plus, Star } from "lucide-react";
 
+import { DishPhoto } from "@/components/dish-photo";
 import type { Dish } from "@/data/menu";
 
 type DishCardProps = {
@@ -20,7 +21,7 @@ export function DishCard({ dish, quantity, isFavorite, onAdd, onToggleFavorite }
       <div className={`dish-art dish-art--${dish.art}`}>
         <span className="art-halo" aria-hidden="true" />
         <span className="art-orbit" aria-hidden="true" />
-        <span className="art-food-emoji" aria-hidden="true">{dish.emoji}</span>
+        <DishPhoto name={dish.name} emoji={dish.emoji} />
         <span className="dish-badge"><span className="badge-star">✦</span>{dish.badge}</span>
         <button className={`favorite-button ${isFavorite ? "favorite-button-active" : ""}`} type="button" onClick={onToggleFavorite} aria-label={`${isFavorite ? "Remove" : "Save"} ${dish.name} ${isFavorite ? "from" : "to"} favorites`} aria-pressed={isFavorite}>
           <Heart size={17} fill={isFavorite ? "currentColor" : "none"} aria-hidden="true" />
