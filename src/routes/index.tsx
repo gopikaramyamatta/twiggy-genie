@@ -4,8 +4,7 @@ import { ArrowDown, ArrowRight, ChevronDown, Leaf, MapPin, Search, ShoppingBag, 
 import { z } from "zod";
 
 import { DishCard } from "@/components/dish-card";
-import { Food3DScene } from "@/components/food-3d-scene";
-import { dishes } from "@/data/menu";
+import { cities, cuisines, dishes } from "@/data/menu";
 
 const browseSearchSchema = z.object({
   category: z.string().optional(),
@@ -14,10 +13,7 @@ const browseSearchSchema = z.object({
 
 const categories = [
   { label: "All plates", icon: "✦", tone: "all" },
-  { label: "Biryani", icon: "🍛", tone: "saffron" },
-  { label: "South Indian", icon: "🥞", tone: "leaf" },
-  { label: "Healthy", icon: "🥗", tone: "mint" },
-  { label: "Seafood", icon: "🦐", tone: "coral" },
+  ...cuisines.map((label) => ({ label, icon: "🍴", tone: "leaf" })),
   { label: "Saved", icon: "♡", tone: "rose" },
 ];
 
@@ -36,6 +32,12 @@ export const Route = createFileRoute("/")({
   }),
   component: Index,
 });
+
+const heroSources = [
+  "/photos/biryani-pot.jpg",
+  "https://commons.wikimedia.org/wiki/Special:FilePath/Kalyani%20Biriyani.jpg?width=1200",
+  "https://commons.wikimedia.org/wiki/Special:FilePath/Sindhi%20Biryani.JPG?width=1200",
+];
 
 function BrandMark() {
   return (
@@ -57,6 +59,9 @@ function Index() {
   const [cart, setCart] = useState<Record<string, number>>({});
   const [cartOpen, setCartOpen] = useState(false);
   const [toast, setToast] = useState("");
+  const [heroIndex, setHeroIndex] = useState(0);
+  const [city, setCity] = useState("Hyderabad");
+  const [picked, setPicked] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (!toast) return;
@@ -76,13 +81,17 @@ function Index() {
   const cartTotal = cartItems.reduce((sum, item) => sum + item.dish.price * item.quantity, 0);
   const visibleDishes = useMemo(() => {
     const query = (search.q ?? "").trim().toLowerCase();
-    return dishes.filter((dish) => {
+    const matches = dishes.filter((dish) => {
+      if (dish.city !== city) return false;
       const categoryMatches = activeCategory === "All plates"
-        || (activeCategory === "Saved" ? favorites.has(dish.id) : dish.category === activeCategory);
+        || (activeCategory === "Saved" ? favorites.has(dish.base) : dish.category === activeCategory);
       const queryMatches = !query || `${dish.name} ${dish.restaurant} ${dish.category}`.toLowerCase().includes(query);
       return categoryMatches && queryMatches;
     });
-  }, [activeCategory, favorites, search.q]);
+    const groups = new Map<string, typeof dishes>();
+    for (const dish of matches) groups.set(dish.base, [...(groups.get(dish.base) ?? []), dish]);
+    return [...groups.values()].map((list) => list.sort((a, b) => Number(b.open) - Number(a.open) || b.rating - a.rating));
+  }, [activeCategory, favorites, search.q, city]);
 
   const updateCategory = (category: string) => {
     navigate({ search: (previous) => ({ ...previous, category: category === "All plates" ? undefined : category }) })
@@ -170,7 +179,7 @@ function Index() {
             <div className="hero-orbit hero-orbit-one" aria-hidden="true" />
             <div className="hero-orbit hero-orbit-two" aria-hidden="true" />
             <div className="hero-food-label"><span className="label-pulse" /> TODAY’S LITTLE JOY</div>
-            <Food3DScene />
+            <div className="hero-photo"><img className="dish-photo" src={heroSources[heroIndex]} alt="Biryani" onError={() => setHeroIndex((i) => Math.min(i + 1, heroSources.length - 1))} /></div>
             <div className="hero-dish-card">
               <div className="hero-dish-card-top"><span className="dish-type-pill"><Leaf size={13} aria-hidden="true" /> VEGETARIAN</span><span className="hero-rating"><Star size={14} fill="currentColor" aria-hidden="true" /> 4.8</span></div>
               <strong>Veg Dum Biryani</strong>
@@ -179,7 +188,6 @@ function Index() {
             </div>
             <div className="hero-side-note"><span className="side-note-icon">✧</span><span>comfort<br />in a bowl</span></div>
           </div>
-          <a className="scroll-hint" href="#browse" aria-label="Scroll to explore the menu"><ArrowDown size={17} aria-hidden="true" /></a>
         </section>
 
         <section id="how-it-works" className="promise-row" aria-label="Twiggy Genie highlights">
@@ -224,21 +232,15 @@ function Index() {
 
           <div id="local-favorites" className="menu-title-row">
             <div><h3>{activeCategory === "All plates" ? "A little something for everyone" : activeCategory === "Saved" ? "Your saved favorites" : `${activeCategory}, made with love`}</h3><span>{visibleDishes.length} delicious {visibleDishes.length === 1 ? "find" : "finds"}</span></div>
-            <div className="menu-sort-label"><span className="sort-dot" /> Curated for you</div>
+            <select className="dish-option city-option" aria-label="City" value={city} onChange={(e) => setCity(e.target.value)}>{cities.map((c) => <option key={c}>{c}</option>)}</select>
           </div>
 
           {visibleDishes.length > 0 ? (
             <div className="dish-grid">
-              {visibleDishes.map((dish) => (
-                <DishCard
-                  key={dish.id}
-                  dish={dish}
-                  quantity={cart[dish.id] ?? 0}
-                  isFavorite={favorites.has(dish.id)}
-                  onAdd={() => addToCart(dish.id)}
-                  onToggleFavorite={() => toggleFavorite(dish.id)}
-                />
-              ))}
+              {visibleDishes.map((options) => {
+                const dish = options.find((o) => o.id === picked[o.base]) ?? options[0]!;
+                return <DishCard key={dish.base} dish={dish} options={options} onSelect={(id) => setPicked((p) => ({ ...p, [dish.base]: id }))} quantity={cart[dish.id] ?? 0} isFavorite={favorites.has(dish.base)} onAdd={() => addToCart(dish.id)} onToggleFavorite={() => toggleFavorite(dish.base)} />;
+              })}
             </div>
           ) : (
             <div className="empty-menu">
