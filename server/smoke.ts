@@ -1,0 +1,15 @@
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+const base = "http://localhost:3001";
+const { token } = await (await fetch(`${base}/api/eval/token`, { method: "POST", body: JSON.stringify({ diet: "veg", allergens: ["peanut"], city: "Hyderabad", budget: 500 }) })).json();
+const client = new Client({ name: "smoke", version: "1" });
+await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`), { requestInit: { headers: { authorization: `Bearer ${token}` } } }) as any);
+const call = async (name: string, args: object = {}) => (await client.callTool({ name, arguments: args as any })) as any;
+console.log("tools", (await client.listTools()).tools.length);
+const found = (await call("search_restaurants", { max_price: 300 })).structuredContent.results;
+console.log("found", found.length);
+console.log("bad confirm rejected", !!(await call("place_order", { confirmation_id: "x" })).isError);
+await call("add_to_cart", { dish_id: found[0].dish_id, quantity: 2 });
+const p = (await call("preview_order")).structuredContent;
+console.log("placed", (await call("place_order", { confirmation_id: p.confirmation_id })).structuredContent?.status);
+await client.close();

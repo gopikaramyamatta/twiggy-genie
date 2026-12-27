@@ -1,7 +1,7 @@
 # Twiggy Genie — Architecture
 
 ## Status
-This repository currently contains the **web interface only**. The Commerce API, MCP server, Genie agent, guardrails and evals are planned, not built.
+Built: web interface, plus `server/` (signup/login, commerce logic, MCP server at `/mcp`, guardrails in `server/core.ts`, JSON file storage). Planned: web-to-server connection, Genie agent, evals, a real database. The web cart is still separate from the server cart.
 
 ## Current design
 - **Stack:** React 19, TanStack Start/Router, Vite, Tailwind CSS plus `src/styles.css`.
@@ -17,7 +17,7 @@ flowchart LR
 ```
 
 ## Known limits
-No login, server, database, ordering or tracking. Diet and allergen rules are displayed but not enforced.
+The web UI has no login or ordering yet. Server guardrails apply to MCP calls only.
 
 ## Planned design
 ```mermaid
